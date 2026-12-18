@@ -9,6 +9,7 @@ import { chromium } from 'playwright';
 import { scrapeStaff } from './scrape.js';
 import { buildWeek, todayJst, weekRangeLabel, addDays } from './schedule.js';
 import { renderHtml } from './render.js';
+import { extrasFor } from './extras.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -54,18 +55,7 @@ try {
   // 配信するメッセージ（画像の URL は send.js が差し込む）
   const range = weekRangeLabel(days);
   const texts = [config.introText.replace('{range}', range).replace('{bookingUrl}', config.bookingUrl)];
-  const runDay = today; // 配信日（日本時間）
-  const ym = `${runDay.getUTCFullYear()}-${String(runDay.getUTCMonth() + 1).padStart(2, '0')}`;
-  const dom = runDay.getUTCDate();
-  const wd = runDay.getUTCDay();
-  const extras = [];
-  if (wd === 1 && dom <= 7) {
-    const url = config.firstMondayCoupon.urls[ym];
-    if (url) extras.push(config.firstMondayCoupon.text.replace('{couponUrl}', url));
-  }
-  if (wd === 5 && dom >= 15 && dom <= 21 && config.thirdFridayCosmetics.url) {
-    extras.push(config.thirdFridayCosmetics.text.replace('{url}', config.thirdFridayCosmetics.url));
-  }
+  const extras = extrasFor(config, today);
 
   const result = {
     ok,
