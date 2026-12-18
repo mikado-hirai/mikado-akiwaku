@@ -9,6 +9,9 @@ export async function scrapeStaff(browser, bookingUrl, staff, debugDir) {
   const page = await context.newPage();
   try {
     const home = bookingUrl.endsWith(HOME_SUFFIX) ? bookingUrl : bookingUrl.replace(/#.*$/, '') + HOME_SUFFIX;
+    page.on('response', (r) => {
+      if (r.status() >= 400) console.log(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.goto(home, { waitUntil: 'networkidle', timeout: 60000 });
 
     await page.getByText('スタッフ指名', { exact: false }).first().click();
@@ -58,6 +61,7 @@ export async function scrapeStaff(browser, bookingUrl, staff, debugDir) {
       const text = await page.evaluate(() => location.href + '\n\n' + document.body.innerText).catch(() => '');
       const fs = await import('node:fs/promises');
       await fs.writeFile(`${debugDir}/debug_${name}.txt`, text).catch(() => {});
+      console.log(`---- ${name}: 読み取れなかったときの画面 ----\n${String(text).slice(0, 1500)}\n----`);
     }
     throw e;
   } finally {
