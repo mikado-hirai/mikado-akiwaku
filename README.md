@@ -1,67 +1,53 @@
 # MIKADO. 空き状況のご案内（自動配信）
 
-毎週 **月曜・金曜の 21:00** に、予約サイトの空き状況を読み取って案内画像を作り、
-LINE公式アカウントの友だち全員に自動で送ります。パソコンを起動しておく必要はありません。
+毎週 **月曜・金曜の 21:00** に、予約サイトの空き状況を画像にして、LINE公式アカウントの友だち全員に送ります。
 
 ## 動きの流れ
 
-1. 20:00 ごろ GitHub が自動で起動する（GitHub の混み具合で数十分遅れることがあります）
-2. 予約サイト（サロンポス）を、お客様と同じ手順で開いて空き状況を読み取る（予約はしません）
-3. 明日から7日分の画像を作る（◎＝空きあり、満員御礼、定休日）
-4. 21:00 になるのを待って、文章＋画像を友だち全員に一斉配信する
-   - 第1月曜は、その月のクーポンの案内を付けます（`config.json` の `firstMondayCoupon.urls` に URL があるとき）
-   - 第3金曜は、化粧品の案内を付けます（`thirdFridayCosmetics.url`）
-   - 22:00 を過ぎてしまったら、その回は送りません
-   - 空き状況をほとんど読み取れなかったときは、送りません
+**パソコンの電源が入っているとき**（タスクスケジューラー「MIKADO 空き状況のご案内」）
+1. 20:30 に自動で起動（スリープ中なら起こします）
+2. 予約サイトを、お客様と同じ手順で開いて空き状況を読み取る（予約はしません）
+3. 明日から7日分の画像を作り、GitHub に置いて公開 URL を作る
+4. 21:00 に、文章＋画像を友だち全員に配信し、GitHub に「今日は送った」印（`sent/日付.json`）を残す
 
-1回の配信は友だち1人につき1通と数えます。月の配信は約9回 × 届く人数（いま約127人）＝約1,150通です。
+**パソコンの電源が切れていたとき**（GitHub Actions「代わりの配信」）
+- 21:15 ごろに GitHub が確認し、印がなければ「最新の空き状況は予約サイトでご確認ください」と予約サイトの URL を送る
+- パソコンは 21:14 を過ぎたら送らないので、2通届くことはありません
 
-## はじめの設定（1回だけ）
+どちらの場合も、第1月曜はその月のクーポン（`config.json` の `firstMondayCoupon.urls` に URL があるとき）、第3金曜は化粧品の案内を付けます。
 
-### 1. LINE公式アカウントで Messaging API を有効にする（オーナーが行う）
-LINE Official Account Manager → 設定 → Messaging API →「Messaging APIを利用する」。
-プロバイダーは新しく作成（名前は「MIKADO.」など）。
-**一度有効にすると元に戻せません。** チャットや応答メッセージ、管理画面からの配信はこれまでどおり使えます。
+※ 予約サイトは GitHub のサーバーからのアクセスを受け付けないため（403）、読み取りはこのパソコンで行います。
 
-### 2. LINE Developers で2つの値を控える
-[LINE Developers](https://developers.line.biz/console/) → 作成したプロバイダー → チャネル（MIKADO.）
-- 「Messaging API設定」→ **チャネルアクセストークン（長期）** を発行
-- 「チャネル基本設定」→ **あなたのユーザーID**（テスト送信の送り先になります）
+## 値の置き場所
 
-### 3. GitHub にこのフォルダを置く
-GitHub で新しいリポジトリ（公開：Public）を作り、このフォルダの中身をアップロードします。
-画像を LINE に渡すために公開の URL が必要なので、Public にします。
-リポジトリに入るのは画像と空き状況のデータだけで、トークンは入りません（次の手順で別に保管します）。
+| 値 | パソコン（`.env.local`） | GitHub（Settings → Secrets and variables → Actions） |
+|---|---|---|
+| LINE チャネルアクセストークン（長期） | `LINE_CHANNEL_ACCESS_TOKEN` | Secret `LINE_CHANNEL_ACCESS_TOKEN` |
+| あなたのユーザーID | `TEST_USER_ID` | Secret `TEST_USER_ID` |
+| GitHub トークン（このリポジトリの Contents 読み書き） | `GITHUB_TOKEN` | （不要） |
+| 本番オン／オフ | `BROADCAST_ENABLED` | Variable `BROADCAST_ENABLED` |
 
-### 4. GitHub に値を登録する
-リポジトリ → Settings → Secrets and variables → Actions
-- Secrets：`LINE_CHANNEL_ACCESS_TOKEN`（手順2のトークン）、`TEST_USER_ID`（手順2のユーザーID）
-- Variables：`BROADCAST_ENABLED` ＝ `false`（最初はテストだけ）
+`.env.local` はパソコンの中だけに置き、GitHub には上げません。
 
-### 5. テストする
-Actions →「空き状況のご案内」→ Run workflow → mode を選んで実行
-- `preview`：画像を作るだけ（実行結果の Artifacts からダウンロードして確認）
-- `test`：自分のLINEにだけ届く
-- `broadcast`：友だち全員に届く（`BROADCAST_ENABLED` が `true` のときだけ）
-
-### 6. 本番にする
-テストで問題がなければ、`BROADCAST_ENABLED` を `true` に変えます。次の月曜か金曜の21時から自動で届きます。
-止めたいときは `false` に戻すだけです。
-
-## 変えたいとき
-
-すべて `config.json` で変えられます。
-- `staffs[].menu`：空き状況を調べるメニュー名（予約サイトの表記どおり）。所要時間の長いメニューにすると空きが少なく出ます
-- `staffs[].blocks`：画像に出す時間帯
-- `introText`：画像の前に送る文章
-- `firstMondayCoupon.urls`：月ごとのクーポンURL（LINE公式アカウントのクーポンの「URLをコピー」）
-- `thirdFridayCosmetics.url`：化粧品ページのURL
-
-## 手元で試す（Windows）
+## テスト
 
 ```powershell
-npm install
-node src/main.js --channel msedge
+node src/local.js --mode test
 ```
+自分の LINE にだけ、画像つきの案内が届きます。
 
-`out/akiwaku.jpg` に画像ができます。
+代わりの配信のテストは、GitHub の Actions →「空き状況のご案内（代わりの配信）」→ Run workflow → `test`。
+
+## 本番にする／止める
+
+`.env.local` と GitHub の Variable の `BROADCAST_ENABLED` を、両方 `true` にします。止めるときは両方 `false` にします。
+
+## 変えたいとき（`config.json`）
+- `staffs[].menu`：空き状況を調べるメニュー名（予約サイトの表記どおり）
+- `staffs[].blocks`：画像に出す時間帯（いまは2時間ごと）
+- `introText`：画像の前に送る文章
+- `fallbackText`：電源オフのときに送る文章
+- `firstMondayCoupon.urls`：月ごとのクーポン URL
+- `thirdFridayCosmetics.url`：化粧品ページの URL
+
+ログはパソコンの `logs/` フォルダに残ります。

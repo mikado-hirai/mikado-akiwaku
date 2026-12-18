@@ -39,5 +39,6 @@
     "text": "ご自宅でのケアに、サロンで使っている化粧品をご紹介しています。\n詳しくはこちら↓\n{url}",
     "url": "https://www.world-beauty-kanefuku.jp/"
   },
-  "sendWindowJst": { "notBefore": "21:00", "notAfter": "22:00" }
+  "fallbackText": "今週の空き状況のご案内です🌿\n最新の空き状況は、予約サイトでご確認ください↓\n{bookingUrl}\n\nはじめての方は、初回体験「55SEC」（9,980円・約40分）がおすすめです。初回枠は毎月10名さままでです。",
+  "sendWindowJst": { "notBefore": "21:00", "pcDeadline": "21:14", "fallbackDeadline": "23:00" }
 }
