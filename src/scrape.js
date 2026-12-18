@@ -4,7 +4,7 @@
 
 const HOME_SUFFIX = '#/home';
 
-export async function scrapeStaff(browser, bookingUrl, staff) {
+export async function scrapeStaff(browser, bookingUrl, staff, debugDir) {
   const context = await browser.newContext({ locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
   const page = await context.newPage();
   try {
@@ -50,6 +50,16 @@ export async function scrapeStaff(browser, bookingUrl, staff) {
       }
     });
     return { dates: raw.dates.map((d) => d.split(/\s+/)[0]), byDate };
+  } catch (e) {
+    // うまく読めなかったときは、そのときの画面を残して原因を調べられるようにする
+    if (debugDir) {
+      const name = staff.column;
+      await page.screenshot({ path: `${debugDir}/debug_${name}.png`, fullPage: true }).catch(() => {});
+      const text = await page.evaluate(() => location.href + '\n\n' + document.body.innerText).catch(() => '');
+      const fs = await import('node:fs/promises');
+      await fs.writeFile(`${debugDir}/debug_${name}.txt`, text).catch(() => {});
+    }
+    throw e;
   } finally {
     await context.close();
   }

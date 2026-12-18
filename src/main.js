@@ -27,7 +27,7 @@ const browser = await chromium.launch(channel ? { channel } : {});
 try {
   const scraped = [];
   for (const staff of config.staffs) {
-    scraped.push(await scrapeStaff(browser, config.bookingUrl, staff));
+    scraped.push(await scrapeStaff(browser, config.bookingUrl, staff, outDir));
   }
 
   const today = todayJst();
