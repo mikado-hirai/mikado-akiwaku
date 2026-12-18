@@ -1,15 +1,19 @@
-name: 空き状況のご案内
+name: 空き状況のご案内（代わりの配信）
+
+# パソコンが月・金 21:00 に配信できなかったとき（電源オフなど）に、
+# 「最新の空き状況は予約サイトでご確認ください」と予約サイトの URL を送る。
+# パソコンが配信済みなら（sent/日付.json があれば）何もしない。
 
 on:
   schedule:
-    # 日本時間の月曜・金曜 20:00 に準備を始め、21:00 に配信する（GitHub の時刻は UTC）
-    - cron: '0 11 * * 1,5'
+    # 日本時間の月曜・金曜 21:15（GitHub の時刻は UTC。混み具合で遅れることがあります）
+    - cron: '15 12 * * 1,5'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview＝画像を作るだけ / test＝自分にだけ送る / broadcast＝友だち全員に送る'
+        description: 'test＝自分にだけ送る / broadcast＝友だち全員に送る'
         type: choice
-        options: [preview, test, broadcast]
+        options: [test, broadcast]
         default: test
 
 permissions:
@@ -20,53 +24,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  run:
+  fallback:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    env:
-      MODE: ${{ github.event_name == 'schedule' && 'broadcast' || inputs.mode }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-
-      - name: 準備
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y fonts-noto-cjk > /dev/null
-
-      - name: 予約サイトを読み取って画像を作る
-        run: node src/main.js --out out
-
-      - name: 画像を公開する
-        if: env.MODE != 'preview'
-        run: |
-          DIR="images/$(TZ=Asia/Tokyo date +%Y-%m-%d)-${GITHUB_RUN_ID}"
-          mkdir -p "$DIR"
-          cp out/akiwaku.jpg out/akiwaku_preview.jpg out/data.json "$DIR/"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add images
-          git commit -m "空き状況 ${DIR}"
-          git push
-          echo "IMAGE_BASE_URL=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/${DIR}" >> "$GITHUB_ENV"
-
-      - name: LINE に送る
-        if: env.MODE != 'preview'
+      - name: 代わりの案内を送る
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           TEST_USER_ID: ${{ secrets.TEST_USER_ID }}
           BROADCAST_ENABLED: ${{ vars.BROADCAST_ENABLED }}
-        run: node src/send.js --out out --mode "$MODE"
-
-      - name: 作った画像を残す
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: akiwaku-${{ github.run_id }}
-          path: out/
-          retention-days: 30
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node src/fallback.js --mode "${{ github.event_name == 'schedule' && 'broadcast' || inputs.mode }}"
