@@ -1,0 +1,14 @@
+{
+  "name": "mikado-akiwaku-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MIKADO. の予約サイトから空き状況を読み取り、案内画像を作って LINE 公式アカウントで一斉配信する",
+  "type": "module",
+  "scripts": {
+    "build": "node src/main.js",
+    "send": "node src/send.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}
