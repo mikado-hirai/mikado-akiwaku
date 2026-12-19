@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { scrapeStaff } from './scrape.js';
 import { buildWeek, todayJst, weekRangeLabel, addDays } from './schedule.js';
 import { renderHtml } from './render.js';
-import { extrasFor } from './extras.js';
+import { extrasFor, withHolidayNotice } from './extras.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -54,7 +54,8 @@ try {
 
   // 配信するメッセージ（画像の URL は send.js が差し込む）
   const range = weekRangeLabel(days);
-  const texts = [config.introText.replace('{range}', range).replace('{bookingUrl}', config.bookingUrl)];
+  const intro = config.introText.replace('{range}', range).replace('{bookingUrl}', config.bookingUrl);
+  const texts = [withHolidayNotice(config, today, intro)];
   const extras = extrasFor(config, today);
 
   const result = {

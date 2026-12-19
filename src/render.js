@@ -25,7 +25,7 @@ export function renderHtml(config, days) {
     .map((d) => {
       const date = `<div class="date"><div class="md">${d.md}</div><div class="dw">（${d.dow}）</div></div>`;
       if (d.closed) {
-        return `<div class="row closed">${date}<div class="closedText">定休日</div></div>`;
+        return `<div class="row closed">${date}<div class="closedText">${esc(d.closedLabel || '定休日')}</div></div>`;
       }
       const cols = d.columns.map((c) => `<div class="col">${cellHtml(c)}</div>`).join('');
       return `<div class="row">${date}${cols}</div>`;

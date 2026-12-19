@@ -17,6 +17,21 @@ export function extrasFor(config, jstDay) {
   return extras;
 }
 
+// その日が長期休業（config.holidays）に入っていれば、その設定を返す
+export function holidayOn(config, jstDay) {
+  const day = ymd(jstDay);
+  return (config.holidays || []).find((h) => day >= h.from && day <= h.to);
+}
+
+// 配信日が noticeDates にあるとき、最初の段落のすぐ後ろにお休みのお知らせを入れる
+export function withHolidayNotice(config, jstDay, text) {
+  const day = ymd(jstDay);
+  const notices = (config.holidays || []).filter((h) => h.noticeDates?.includes(day)).map((h) => h.notice);
+  if (notices.length === 0) return text;
+  const [first, ...rest] = text.split('\n\n');
+  return [first, ...notices, ...rest].join('\n\n');
+}
+
 export function ymd(jstDay) {
   return `${jstDay.getUTCFullYear()}-${String(jstDay.getUTCMonth() + 1).padStart(2, '0')}-${String(jstDay.getUTCDate()).padStart(2, '0')}`;
 }

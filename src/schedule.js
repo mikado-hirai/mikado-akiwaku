@@ -3,6 +3,8 @@
 //   満員御礼（full）: ○ はないが、受付時間内（×）がある
 //   お休み（off）: 枠の中がすべて「－」（受付時間外）
 
+import { holidayOn } from './extras.js';
+
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 
 const toMin = (hhmm) => {
@@ -45,8 +47,9 @@ export function buildWeek(config, scraped, today) {
   for (let i = 1; i <= config.daysToShow; i++) {
     const d = addDays(today, i);
     const key = md(d);
+    const holiday = holidayOn(config, d);
     const columns = config.staffs.map((staff, si) => {
-      const slots = scraped[si]?.byDate?.[key];
+      const slots = holiday ? null : scraped[si]?.byDate?.[key];
       const blocks = staff.blocks.map((blk) => ({
         from: blk[0],
         to: blk[1],
@@ -55,7 +58,7 @@ export function buildWeek(config, scraped, today) {
       return { staff: staff.column, blocks };
     });
     const closed = columns.every((c) => c.blocks.every((b) => b.status === 'off'));
-    days.push({ date: d, md: key, dow: dow(d), closed, columns });
+    days.push({ date: d, md: key, dow: dow(d), closed, closedLabel: holiday?.label, columns });
   }
   return days;
 }

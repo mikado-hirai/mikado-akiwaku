@@ -6,7 +6,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { todayJst } from './schedule.js';
-import { extrasFor, ymd, nowJstMinutes, toMin } from './extras.js';
+import { extrasFor, withHolidayNotice, ymd, nowJstMinutes, toMin } from './extras.js';
 import { sendLine, createFile, b64 } from './send.js';
 
 const args = process.argv.slice(2);
@@ -16,7 +16,7 @@ const config = JSON.parse(await fs.readFile(path.join(root, 'config.json'), 'utf
 const today = todayJst();
 const day = ymd(today);
 
-const text = config.fallbackText.replace('{bookingUrl}', config.bookingUrl);
+const text = withHolidayNotice(config, today, config.fallbackText.replace('{bookingUrl}', config.bookingUrl));
 const messages = [
   { type: 'text', text: (mode === 'test' ? '【テスト配信・代わりの案内】\n' : '') + text },
   ...extrasFor(config, today).map((t) => ({ type: 'text', text: t })),
